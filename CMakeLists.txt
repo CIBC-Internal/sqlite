@@ -1,28 +1,35 @@
-cmake_minimum_required(VERSION 2.6)
-PROJECT(SQLite)
+cmake_minimum_required(VERSION 3.16)
+project(SQLite LANGUAGES C)
 
-###########################################
-# Source files for SQLite
-SET( SQLITE_SRCS
+# Enable column metadata (same as original)
+add_definitions(-DSQLITE_ENABLE_COLUMN_METADATA)
+
+# Source files
+set(SQLITE_SRCS
+  sqlite3.c
   sqlite3.h
   sqlite3ext.h
-  sqlite3.c
 )
 
-ADD_DEFINITIONS(-DSQLITE_ENABLE_COLUMN_METADATA)
+# Build the library
+add_library(sqlite STATIC ${SQLITE_SRCS})
 
-###########################################
-# Set the name of the library
-SET(SCI_SQLITE_LIBRARY sqlite CACHE INTERNAL "SQLite Library name." FORCE)
+# Ensure PIC for static builds
+set_target_properties(sqlite PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-###########################################
-# Include directory of SQLite
-SET(SCI_SQLITE_INCLUDE ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "SQLite include directories" FORCE)
+# Public include directory
+target_include_directories(sqlite PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}
+)
 
-ADD_LIBRARY(${SCI_SQLITE_LIBRARY} STATIC ${SQLITE_SRCS})
+# Install headers
+install(FILES sqlite3.h sqlite3ext.h
+  DESTINATION include/sqlite
+)
 
-SET(SCI_SQLITE_LIBRARY_DIR ${CMAKE_CURRENT_BINARY_DIR})
-SET(SQLITE_USE_FILE "${CMAKE_CURRENT_SOURCE_DIR}/UseSQLite.cmake")
-
-CONFIGURE_FILE(SQLiteConfig.cmake.in "${CMAKE_CURRENT_BINARY_DIR}/SQLiteConfig.cmake" @ONLY)
-EXPORT(TARGETS ${SCI_SQLITE_LIBRARY} FILE SQLiteExports.cmake)
+# Install library
+install(TARGETS sqlite
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
